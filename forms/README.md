@@ -15,23 +15,62 @@ A flexible React form library that supports both **declarative** and **imperativ
 
 ## 📦 Installation
 
-```bash
-npm install @nestledjs/forms
-# or
-yarn add @nestledjs/forms
-# or
-pnpm add @nestledjs/forms
-```
-
-Then install the two required peer dependencies, if your app doesn't have them
-already:
+`@nestledjs/forms` installs `@nestledjs/forms-core` for you. Its peer
+dependencies are installed by your app, so that your app and the form packages
+share one copy of each:
 
 ```bash
-pnpm add react-hook-form zod
+npm install @nestledjs/forms react react-dom react-hook-form zod@^4.6.6 dayjs
+# or
+pnpm add @nestledjs/forms react react-dom react-hook-form zod@^4.6.6 dayjs
 ```
 
-Zod 3 and Zod 4 both work. See [Schema validation setup](#schema-validation-setup) for what `schema`
-accepts (Zod, Valibot, ArkType or any Standard Schema validator).
+| Peer | Range | Required |
+| --- | --- | --- |
+| `react`, `react-dom` | `>=18.0.0` | yes |
+| `react-hook-form` | `^7.0.0` | yes |
+| `zod` | `^3.0.0 \|\| ^4.0.0` | yes — see below |
+| `dayjs` | `^1.11.0` | yes (date formatting in `@nestledjs/forms-core`) |
+| `@mdxeditor/editor` | `^3.39.1` | only for the `MarkdownEditor` field |
+| `@apollo/client` | `^3.0.0 \|\| ^4.0.0` | only for `@nestledjs/forms/apollo` |
+
+**Which Zod.** Both majors are accepted, but install **Zod 4.6.6 or later**.
+Zod 3 still works, but it is no longer tested in CI and is discouraged: every Zod release below 4.6.6 — all of Zod 3 included — is affected by advisory
+[GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), and no
+Zod 3 release is patched. `zod` is required even if you validate with Valibot,
+ArkType or nothing at all, because the packages' types refer to it. See
+[Schema validation setup](#schema-validation-setup) for what `schema` accepts.
+
+`@hookform/resolvers` is not needed. If you are upgrading from 0.9, see
+[Upgrading from 0.9](#-upgrading-from-09).
+
+For React Native, use [`@nestledjs/forms-native`](https://github.com/nestledjs/nestled-forms/blob/develop/forms-native/README.md)
+instead.
+
+## ⬆️ Upgrading from 0.9
+
+0.10.0 is a minor bump on 0.x, so a `^0.9.x` range does not pick it up; change
+the version in your `package.json` for all `@nestledjs/forms*` packages
+together.
+
+- **Zod.** The peer range is now `^3.0.0 || ^4.0.0`. Moving to Zod 4.6.6 or
+  later is recommended (see above); Zod 3 still works but is no longer tested
+  in CI. If you key `errorMessages` on Zod issue
+  codes, check them: Zod 4 renamed `invalid_string` to `invalid_format` and
+  `invalid_enum_value` to `invalid_value`.
+- **`@hookform/resolvers`** is no longer a peer. The form-level resolver is
+  built in; you can remove the package if nothing else in your app uses it.
+- **`dayjs`** is now a required peer. It always was in practice (the packages
+  import it), but it was marked optional, so an app without it failed at
+  import time. Install it if you don't have it.
+- **Breaking: `FormThemeSchema` is no longer a Zod object.** `.parse()` and
+  `.safeParse()` still work for theme shapes. `.extend()`, `.shape`,
+  `.partial()` and passing it to a form resolver are gone. Use the `FormTheme`
+  type for the resolved theme, and `resolveFormTheme(partial)` to fill out a
+  partial theme. `.parse()` on a malformed theme throws a plain `Error` rather
+  than a `ZodError`.
+
+See [CHANGELOG.md](../CHANGELOG.md) for everything in 0.10.0.
 
 ## 📋 Requirements
 
@@ -981,28 +1020,28 @@ invalid field.
 ### Schema validation setup
 
 `react-hook-form` and [Zod](https://zod.dev) are peer dependencies. The Zod
-peer range is `zod@^3 || ^4` — either major works. Neither is bundled, so
+peer range is `zod@^3 || ^4`; install Zod 4.6.6 or later (earlier releases,
+Zod 3 included, are affected by GHSA-mrhx-c7xc-m3w5). Zod 3 still works but is
+no longer tested in CI and is discouraged. Neither is bundled, so
 install them in your app:
 
 ```bash
-# Zod 4 (recommended)
-pnpm add react-hook-form zod@^4
-
-# Zod 3
-pnpm add react-hook-form zod@^3
+npm install react-hook-form zod@^4.6.6
+# or
+pnpm add react-hook-form zod@^4.6.6
 ```
 
 That is all the wiring there is: pass a schema to a field or to `<Form>` and it
-is validated. `@hookform/resolvers` is not needed, on either Zod major.
+is validated. `@hookform/resolvers` is not needed.
 
-One thing to know when choosing a major:
+If you are moving an app from Zod 3:
 
 - **`errorMessages` keys follow the installed Zod's issue codes,** which Zod
   renamed between majors: `invalid_string` became `invalid_format` and
   `invalid_enum_value` became `invalid_value`. `too_small`, `too_big` and
   `invalid_type` are unchanged. The package passes your key through to Zod's
   code as-is and does not translate, so an override written against Zod 3 may
-  stop matching when *you* upgrade — check the codes you key on.
+  stop matching when you upgrade — check the codes you key on.
 
 Zod is a peer rather than a bundled dependency so that your app and the form
 packages share one copy of it. The packages' types refer to it, so it has to
@@ -1049,8 +1088,8 @@ const signup = v.pipe(
 />
 ```
 
-Every Zod release in the peer range works, including Zod 3 releases older than
-3.24 that predate Standard Schema. The examples below use Zod.
+Zod 3 schemas still work, including releases older than 3.24 that predate
+Standard Schema, but only Zod 4 is tested. The examples below use Zod 4.
 
 ### Field rules
 
@@ -1080,13 +1119,13 @@ const fields = [
     errorMessages: {
       required: 'Pick a username',
       too_small: 'Usernames are at least 3 characters',
-      invalid_string: 'Letters, numbers and underscores only',
+      invalid_format: 'Letters, numbers and underscores only',
     },
   }),
   FormFieldClass.email('email', {
     label: 'Email',
     required: true,
-    schema: z.string().email('Enter a valid email address'),
+    schema: z.email('Enter a valid email address'),
     validate: async (value) => {
       const response = await fetch(`/api/check-email?email=${encodeURIComponent(value)}`)
       const { exists } = await response.json()
@@ -1117,12 +1156,12 @@ key.
 ```tsx
 const signup = z
   .object({
-    email: z.string().email(),
+    email: z.email(),
     password: z.string().min(12),
     confirmPassword: z.string(),
   })
   .refine((v) => v.password === v.confirmPassword, {
-    message: 'Passwords must match',
+    error: 'Passwords must match',
     path: ['confirmPassword'],
   })
 
@@ -1454,7 +1493,13 @@ MIT License - see LICENSE file for details.
 
 See the repository [CHANGELOG.md](../CHANGELOG.md) for the full history.
 
-### v0.8.0 (Latest)
+### v0.10.0 (Latest)
+- ✨ **Zod 4 support.** The `zod` peer range is `^3.0.0 || ^4.0.0`; install Zod 4.6.6 or later.
+- ✨ **`schema` accepts any Standard Schema validator** (Zod, Valibot, ArkType, …). `@hookform/resolvers` is no longer needed.
+- ⚠️ **Breaking: `FormThemeSchema` is no longer a Zod object.** Only `.parse()` and `.safeParse()` remain; use `FormTheme` and `resolveFormTheme()`.
+- `dayjs` is now a required peer. See [Upgrading from 0.9](#-upgrading-from-09).
+
+### v0.8.0
 - ⚠️ **Breaking: Apollo is no longer bundled.** Search selects use a pluggable adapter; wrap your app in `<ApolloSearchProvider>` from `@nestledjs/forms/apollo` (or provide your own via `<SearchQueryProvider>` from `@nestledjs/forms-core`). Bundle dropped ~414 KB → ~114 KB.
 - ⚠️ **Breaking: phone field moved to the `@nestledjs/forms/phone` subpath.**
 - ⚠️ **Breaking: required-only fields now enforce validation**, and native/`noValidate` error display now routes through the theme.
