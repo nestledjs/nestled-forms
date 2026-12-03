@@ -4,12 +4,20 @@ All notable changes to the `@nestledjs/*` form packages are documented here.
 The three packages — `@nestledjs/forms-core`, `@nestledjs/forms`, and
 `@nestledjs/forms-native` — are versioned together.
 
-## Unreleased
+## 0.10.0 — 2026-12-03
 
-Zod 4 support and Standard Schema validation across all three packages. The
-peer range grows — `zod@^3` keeps working — `@hookform/resolvers` is no longer
-needed, and no public export is removed. One breaking detail is called out
-under "Changed" below: `FormThemeSchema` is no longer a Zod schema object.
+Zod 4 support and Standard Schema validation across all three packages, which
+stay in lockstep: `@nestledjs/forms` and `@nestledjs/forms-native` pin
+`@nestledjs/forms-core` 0.10.0. The `zod` peer range is now
+`^3.0.0 || ^4.0.0` — `zod@^3` keeps working, and an app can move to Zod 4
+(4.6.6 or later clears advisory GHSA-mrhx-c7xc-m3w5). `@hookform/resolvers`
+is no longer a peer, and no public export is removed.
+
+**Breaking:** `FormThemeSchema` is no longer a Zod schema object. Only
+`.parse()` and `.safeParse()` remain; `.extend()`, `.shape`, `.partial()` and
+passing it to a form resolver are gone. See "Changed" below for the
+replacements (`FormTheme`, `resolveFormTheme()`). That is why this is a minor
+bump on 0.x: a `^0.9.x` range does not pick it up.
 
 ### ✨ Features
 
