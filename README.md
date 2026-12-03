@@ -57,6 +57,35 @@ pnpm nx g @nestledjs/generators:model-extension  # an additive model-specific AP
 
 ## Forms
 
-The `@nestledjs/forms` library is stable and ready for production use. It provides a comprehensive solution for form creation and management.
+This repository publishes three packages, versioned together:
+
+| Package | For |
+| --- | --- |
+| [`@nestledjs/forms`](./forms/README.md) | React web apps |
+| [`@nestledjs/forms-native`](./forms-native/README.md) | React Native and Expo apps |
+| [`@nestledjs/forms-core`](./forms-core/README.md) | The platform-agnostic core both depend on; installed for you |
+
+### Installation
+
+Peer dependencies are installed by your app. `zod` accepts `^3.0.0 || ^4.0.0`,
+but install **Zod 4.6.6 or later**. Zod 3 still works, but it is no longer tested in CI and is discouraged: every Zod
+release below 4.6.6, all of Zod 3 included, is affected by advisory
+[GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), and
+no Zod 3 release is patched. `@hookform/resolvers` is not needed.
+
+```bash
+# Web
+npm install @nestledjs/forms react react-dom react-hook-form zod@^4.6.6 dayjs
+pnpm add @nestledjs/forms react react-dom react-hook-form zod@^4.6.6 dayjs
+
+# React Native
+npm install @nestledjs/forms-native react react-native react-hook-form zod@^4.6.6 dayjs
+pnpm add @nestledjs/forms-native react react-native react-hook-form zod@^4.6.6 dayjs
+```
+
+Optional peers (the markdown editor, Apollo search selects, native pickers) are
+listed in each package's README. Upgrading from 0.9? See
+[Upgrading from 0.9](./forms/README.md#-upgrading-from-09) and the
+[CHANGELOG](./CHANGELOG.md).
 
 For detailed documentation on how to use the forms library, please see its dedicated [README.md](./forms/README.md).
