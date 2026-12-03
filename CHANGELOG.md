@@ -9,8 +9,9 @@ The three packages — `@nestledjs/forms-core`, `@nestledjs/forms`, and
 Zod 4 support and Standard Schema validation across all three packages, which
 stay in lockstep: `@nestledjs/forms` and `@nestledjs/forms-native` pin
 `@nestledjs/forms-core` 0.10.0. The `zod` peer range is now
-`^3.0.0 || ^4.0.0` — `zod@^3` keeps working, and an app can move to Zod 4
-(4.6.6 or later clears advisory GHSA-mrhx-c7xc-m3w5). `@hookform/resolvers`
+`^3.0.0 || ^4.0.0`. Install Zod 4.6.6 or later, which clears advisory
+GHSA-mrhx-c7xc-m3w5. `zod@^3` still works, but it is no longer tested in CI
+and is discouraged: no Zod 3 release is patched. `@hookform/resolvers`
 is no longer a peer, and no public export is removed.
 
 **Breaking:** `FormThemeSchema` is no longer a Zod schema object. Only
@@ -22,9 +23,10 @@ bump on 0.x: a `^0.9.x` range does not pick it up.
 ### ⬆️ Upgrading from 0.9
 
 1. Change all `@nestledjs/forms*` packages to `0.10.0` together.
-2. Install Zod 4.6.6 or later (`pnpm add zod@^4.6.6`). Zod 3 is still
-   accepted, but every Zod release below 4.6.6, all of Zod 3 included, is
-   affected by GHSA-mrhx-c7xc-m3w5 and no Zod 3 release is patched. If you key
+2. Install Zod 4.6.6 or later (`pnpm add zod@^4.6.6`). Zod 3 still works, but it is no longer tested
+   in CI and is discouraged: every Zod release below 4.6.6, all of Zod 3
+   included, is affected by GHSA-mrhx-c7xc-m3w5 and no Zod 3 release is
+   patched. If you key
    `errorMessages` on Zod issue codes, Zod 4 renamed `invalid_string` to
    `invalid_format` and `invalid_enum_value` to `invalid_value`.
 3. Install `dayjs` if your app doesn't have it: it is now a required peer
@@ -38,8 +40,10 @@ bump on 0.x: a `^0.9.x` range does not pick it up.
 
 - **`zod@^3 || ^4` is the peer range.** All three packages previously declared
   `zod: "^3.0.0"`, so an app on Zod 4 could not install them cleanly. Both
-  majors now work, and the publish gate type-checks the packed packages
-  against each in turn.
+  majors work, and the code keeps its Zod 3 paths, but only Zod 4 is tested:
+  the publish gate type-checks the packed packages against Zod 4, and the
+  workspace no longer installs a Zod 3 copy (see "Internal"). Use Zod 4.6.6
+  or later; Zod 3 is discouraged (GHSA-mrhx-c7xc-m3w5, no Zod 3 fix).
 
   Neither major needs `@hookform/resolvers` any more (see "Changed"): the
   built-in resolver reads a schema through Standard Schema, which Zod 4 and
@@ -54,9 +58,9 @@ bump on 0.x: a `^0.9.x` range does not pick it up.
 
 - **`schema` accepts any Standard Schema validator.** On a field and on
   `<Form>` (web and native), `schema` now takes Zod, Valibot, ArkType or any
-  other [Standard Schema v1](https://standardschema.dev) validator. Every
-  Zod release in the peer range works, including Zod 3 releases older than
-  3.24 that predate Standard Schema.
+  other [Standard Schema v1](https://standardschema.dev) validator. Zod 3
+  releases older than 3.24, which predate Standard Schema, are still read
+  through `safeParseAsync`.
 
 - **New schema exports from all three packages:** the `FormSchema` type (what
   `schema` accepts), the `StandardSchemaV1` type, `standardSchemaResolver`
@@ -210,22 +214,18 @@ bump on 0.x: a `^0.9.x` range does not pick it up.
   while the packages declared `^3`, so the workspace advertised one major and
   developed against another.
 
-- **The workspace dev-installs Zod 4** (4.6.6+, which clears the high-severity
-  advisory `pnpm audit` reported under 0.9.1), plus `zod-v3`
-  (`npm:zod@^3.25.76`) so the Zod 3 half of the peer range is still exercised.
-  `pnpm test:zod3` re-runs the whole suite with `zod` aliased to that copy,
-  and `pre-publish` runs it. It is deliberately not in PR CI: `verify-types`
-  covers both majors on every run.
-
-  `pnpm audit` still reports the Zod advisory, now against that Zod 3 test
-  copy — its patched range is `>=4.6.6`, so no Zod 3 release fixes it. Keeping
-  a Zod 3 copy is the cost of keeping `^3` in the peer range; it is a dev
-  dependency and nothing ships it.
+- **The workspace installs only Zod 4** (4.6.6+, which clears the
+  high-severity advisory GHSA-mrhx-c7xc-m3w5 that `pnpm audit` reported under
+  0.9.1). The `zod-v3` alias (`npm:zod@^3.25.76`), the `pnpm test:zod3` pass
+  that re-ran the suite against it, and its `pre-publish` step are removed:
+  the advisory has no Zod 3 fix, so keeping that copy kept the alert open.
+  The lockfile now has no Zod release below 4.6.6. The `^3` half of the peer
+  range stays so that apps on Zod 3 are not broken, but it is no longer
+  tested.
 
 - **`tools/verify-published-types.mjs` type-checks the packed packages against
-  both Zod majors,** naming the one that broke, and its consumer file now
-  exercises the theme helpers, an element slot, and a field `schema:` built
-  from the consumer's own Zod install.
+  Zod 4,** and its consumer file now exercises the theme helpers, an element
+  slot, and a field `schema:` built from the consumer's own Zod install.
 
 - **`@nestledjs/forms-core` has a test target.** The root `vitest.config.ts`
   already listed its Vite config as a project, but that config had no `test`

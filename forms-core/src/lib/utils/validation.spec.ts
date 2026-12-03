@@ -40,19 +40,6 @@ const throwingSchema = {
   },
 } as unknown as AnyZodSchema
 
-// Guards the cross-major gate itself. `pnpm test:zod3` re-runs this suite with
-// `zod` aliased to the zod 3 install; if that alias ever stops resolving, the
-// run would quietly re-test zod 4 and still report a pass.
-describe('the zod major under test', () => {
-  it('is the one NESTLED_ZOD_ALIAS asks for', () => {
-    // Only zod 4 schemas carry `_zod`; zod 3's carry `_def.typeName`.
-    const schema = z.string() as unknown as { _zod?: unknown; _def?: { typeName?: unknown } }
-    const major = schema._zod !== undefined ? 4 : schema._def?.typeName !== undefined ? 3 : 0
-
-    expect(major).toBe(process.env['NESTLED_ZOD_ALIAS'] === 'zod-v3' ? 3 : 4)
-  })
-})
-
 describe('createFieldValidation with a schema', () => {
   it('surfaces the first issue message from the schema', async () => {
     const validate = schemaValidator({ schema: z.string().min(8, 'Too short, sorry') })

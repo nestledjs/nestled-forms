@@ -35,7 +35,7 @@ pnpm add @nestledjs/forms react react-dom react-hook-form zod@^4.6.6 dayjs
 | `@apollo/client` | `^3.0.0 \|\| ^4.0.0` | only for `@nestledjs/forms/apollo` |
 
 **Which Zod.** Both majors are accepted, but install **Zod 4.6.6 or later**.
-Every Zod release below 4.6.6 — all of Zod 3 included — is affected by advisory
+Zod 3 still works, but it is no longer tested in CI and is discouraged: every Zod release below 4.6.6 — all of Zod 3 included — is affected by advisory
 [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), and no
 Zod 3 release is patched. `zod` is required even if you validate with Valibot,
 ArkType or nothing at all, because the packages' types refer to it. See
@@ -54,7 +54,8 @@ the version in your `package.json` for all `@nestledjs/forms*` packages
 together.
 
 - **Zod.** The peer range is now `^3.0.0 || ^4.0.0`. Moving to Zod 4.6.6 or
-  later is recommended (see above). If you key `errorMessages` on Zod issue
+  later is recommended (see above); Zod 3 still works but is no longer tested
+  in CI. If you key `errorMessages` on Zod issue
   codes, check them: Zod 4 renamed `invalid_string` to `invalid_format` and
   `invalid_enum_value` to `invalid_value`.
 - **`@hookform/resolvers`** is no longer a peer. The form-level resolver is
@@ -1020,7 +1021,8 @@ invalid field.
 
 `react-hook-form` and [Zod](https://zod.dev) are peer dependencies. The Zod
 peer range is `zod@^3 || ^4`; install Zod 4.6.6 or later (earlier releases,
-Zod 3 included, are affected by GHSA-mrhx-c7xc-m3w5). Neither is bundled, so
+Zod 3 included, are affected by GHSA-mrhx-c7xc-m3w5). Zod 3 still works but is
+no longer tested in CI and is discouraged. Neither is bundled, so
 install them in your app:
 
 ```bash
@@ -1086,8 +1088,8 @@ const signup = v.pipe(
 />
 ```
 
-Every Zod release in the peer range works, including Zod 3 releases older than
-3.24 that predate Standard Schema. The examples below use Zod 4.
+Zod 3 schemas still work, including releases older than 3.24 that predate
+Standard Schema, but only Zod 4 is tested. The examples below use Zod 4.
 
 ### Field rules
 
