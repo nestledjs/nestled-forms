@@ -68,8 +68,8 @@ This repository publishes three packages, versioned together:
 ### Installation
 
 Peer dependencies are installed by your app. `zod` accepts `^3.0.0 || ^4.0.0`,
-but install **Zod 4.6.6 or later**: every Zod release below 4.6.6, all of Zod 3
-included, is affected by advisory
+but install **Zod 4.6.6 or later**. Zod 3 still works, but it is no longer tested in CI and is discouraged: every Zod
+release below 4.6.6, all of Zod 3 included, is affected by advisory
 [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), and
 no Zod 3 release is patched. `@hookform/resolvers` is not needed.
 

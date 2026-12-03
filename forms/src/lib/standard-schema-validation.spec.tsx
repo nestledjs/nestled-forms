@@ -259,7 +259,7 @@ describe('form-level schema from any Standard Schema validator', () => {
     expect(submit.mock.calls[0][0]).toEqual({ name: 'Ada' })
   })
 
-  it('validates with the Zod 4 API from the zod/v4 entry of zod 3.25', async () => {
+  it('validates with the Zod 4 API from the zod/v4 subpath', async () => {
     const resolver = createFormResolver(z4.object({ email: z4.email('Enter a valid email') }), [
       { key: 'name', options: { schema: z4.string().min(2, 'Too short') } },
     ])!

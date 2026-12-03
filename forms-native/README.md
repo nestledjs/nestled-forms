@@ -41,8 +41,8 @@ Install the optional peers for the fields you use, for example:
 npx expo install @react-native-community/datetimepicker expo-checkbox react-native-element-dropdown
 ```
 
-**Which Zod.** Both majors are accepted, but install **Zod 4.6.6 or later**:
-every Zod release below 4.6.6, all of Zod 3 included, is affected by advisory
+**Which Zod.** Both majors are accepted, but install **Zod 4.6.6 or later**.
+Zod 3 still works, but it is no longer tested in CI and is discouraged: every Zod release below 4.6.6, all of Zod 3 included, is affected by advisory
 [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5), and
 no Zod 3 release is patched. `zod` is required even if you validate with
 another [Standard Schema](https://standardschema.dev) library, because the
@@ -70,6 +70,7 @@ Field options, validation rules and form-level schemas work as described in the
 ## Upgrading from 0.9
 
 - The `zod` peer range is now `^3.0.0 || ^4.0.0`; move to Zod 4.6.6 or later.
+  Zod 3 still works but is no longer tested in CI.
   If you key `errorMessages` on Zod issue codes, Zod 4 renamed
   `invalid_string` to `invalid_format` and `invalid_enum_value` to
   `invalid_value`.

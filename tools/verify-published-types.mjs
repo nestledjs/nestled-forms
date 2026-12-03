@@ -18,10 +18,10 @@
  * forms-native is static-only: its peers (react-native, expo-checkbox, …) are too
  * heavy to install on every publish, and layer 1 already covers the failure mode.
  *
- * Layer 2 runs once per zod major. The packages declare `zod: "^3.0.0 || ^4.0.0"`,
- * and the two majors disagree about type names (`ZodTypeAny` is gone in 4) and
- * about generics, so a published .d.ts can type-check under one and not the other.
- * This is where that promise is kept honest.
+ * Layer 2 runs against zod 4. The packages still declare `zod: "^3.0.0 || ^4.0.0"`,
+ * and the emitted .d.ts avoids zod-major-specific types so that zod 3 keeps
+ * working, but zod 3 is no longer installed in the workspace or checked here:
+ * every zod 3 release is affected by GHSA-mrhx-c7xc-m3w5, with no fix.
  */
 import { execFileSync } from 'node:child_process'
 import {
@@ -44,13 +44,12 @@ const PACKAGES = ['forms-core', 'forms', 'forms-native']
 const CONSUMER_TYPECHECK = ['forms-core', 'forms']
 
 /**
- * The zod majors layer 2 type-checks against, as directories in the workspace
- * install. `zod-v3` is the `npm:zod@^3.25.76` alias in the root package.json.
+ * The zod installs layer 2 type-checks against, as directories in the workspace
+ * install. Only zod 4 is installed: the peer range still accepts zod 3, but the
+ * workspace no longer keeps a zod 3 copy (every zod 3 release is affected by
+ * GHSA-mrhx-c7xc-m3w5), so zod 3 is no longer checked here.
  */
-const ZOD_MAJORS = [
-  { label: 'zod 4', dir: 'zod' },
-  { label: 'zod 3', dir: 'zod-v3' },
-]
+const ZOD_MAJORS = [{ label: 'zod 4', dir: 'zod' }]
 
 const problems = []
 const note = (s) => console.log(s)
@@ -271,8 +270,8 @@ try {
       problems.push(`${label}: '${dir}' is not in the workspace install — cannot type-check the peer range`)
       continue
     }
-    // Both majors install as real directories (the pnpm alias lays `zod-v3`
-    // down beside `zod`), so each can stand in as the consumer's `zod`.
+    // Each entry is a real directory in the workspace install, so it can stand
+    // in as the consumer's `zod`.
     link('zod', src)
 
     try {
