@@ -48,9 +48,6 @@
   "peerDependenciesMeta": {
     "@apollo/client": {
       "optional": true
-    },
-    "dayjs": {
-      "optional": true
     }
   },
   "dependencies": {

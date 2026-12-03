@@ -358,6 +358,9 @@ importers:
       '@nestledjs/forms-core':
         specifier: 0.10.0
         version: link:../forms-core
+      dayjs:
+        specifier: ^1.11.0
+        version: 1.11.19
       react:
         specifier: 19.2.8
         version: 19.2.8
@@ -412,6 +415,9 @@ importers:
       '@ronradtke/react-native-markdown-display':
         specifier: '>=8.0.0'
         version: 8.1.0(react-native@0.84.1(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.8))(react@19.2.8)
+      dayjs:
+        specifier: ^1.11.0
+        version: 1.11.19
       expo-checkbox:
         specifier: '>=3.0.0'
         version: 5.0.8(react-native-web@0.9.13(encoding@0.1.13)(react-art@16.13.1(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-native@0.84.1(@babel/core@7.29.7)(@types/react@19.2.17)(react@19.2.8))(react@19.2.8)

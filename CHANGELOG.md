@@ -19,6 +19,21 @@ passing it to a form resolver are gone. See "Changed" below for the
 replacements (`FormTheme`, `resolveFormTheme()`). That is why this is a minor
 bump on 0.x: a `^0.9.x` range does not pick it up.
 
+### ⬆️ Upgrading from 0.9
+
+1. Change all `@nestledjs/forms*` packages to `0.10.0` together.
+2. Install Zod 4.6.6 or later (`pnpm add zod@^4.6.6`). Zod 3 is still
+   accepted, but every Zod release below 4.6.6, all of Zod 3 included, is
+   affected by GHSA-mrhx-c7xc-m3w5 and no Zod 3 release is patched. If you key
+   `errorMessages` on Zod issue codes, Zod 4 renamed `invalid_string` to
+   `invalid_format` and `invalid_enum_value` to `invalid_value`.
+3. Install `dayjs` if your app doesn't have it: it is now a required peer
+   (see "Changed").
+4. Remove `@hookform/resolvers` if nothing else in your app uses it.
+5. If you call `.extend()`, `.shape` or `.partial()` on `FormThemeSchema`, or
+   pass it to a resolver, switch to the `FormTheme` type and
+   `resolveFormTheme(partial)`.
+
 ### ✨ Features
 
 - **`zod@^3 || ^4` is the peer range.** All three packages previously declared
@@ -165,12 +180,29 @@ bump on 0.x: a `^0.9.x` range does not pick it up.
   message everywhere. Under `<Form>` it already did; a `RenderFormField` used
   with your own `useForm` and no resolver showed "Invalid value" instead.
 
+- **`dayjs` is a required peer.** `@nestledjs/forms-core` imports it
+  unconditionally for date formatting, so every app already needed it, but the
+  manifest marked it optional: a package manager would not install or warn
+  about it, and an app without it failed at import with "Cannot find package
+  'dayjs'". `@nestledjs/forms-core` no longer marks it optional, and
+  `@nestledjs/forms` and `@nestledjs/forms-native` declare it too
+  (`dayjs: ^1.11.0`), so the requirement shows where you install.
+
 ### 📚 Documentation
 
 - **README "Schema validation setup".** What to install (`react-hook-form`
   and `zod`, either major) and why Zod is a peer, a Valibot example, and
   which validators provide the issue codes `errorMessages` keys on. The
   install section at the top now names the peer dependencies too.
+
+- **Install instructions are consistent across the repository.** The root
+  README and each package's README give the same npm and pnpm commands for
+  web and native, list every peer from the manifests with its range and
+  whether it is required, recommend Zod 4.6.6 or later, and carry an
+  "Upgrading from 0.9" section. `@nestledjs/forms-core` and
+  `@nestledjs/forms-native` get a README of their own, which their npm pages
+  did not have. The validation examples are Zod 4 (`z.email()`,
+  `invalid_format`, `error:`).
 
 ### 🏗️ Internal
 

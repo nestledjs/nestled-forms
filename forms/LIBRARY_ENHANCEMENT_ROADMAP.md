@@ -63,7 +63,7 @@ validation?: {
 FormFieldClass.email('email', {
   label: 'Email',
   validation: {
-    schema: z.string().email(),
+    schema: z.email(),
     async: {
       validator: checkEmailAvailability,
       debounce: 500,
