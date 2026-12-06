@@ -1148,11 +1148,18 @@ Valibot put the message in the schema (`v.minLength(3, 'Too short')`).
 
 An email field checks the address format by default, with the same pattern as
 Zod 4's `z.email()`, so `foo` and `a@` fail with "Please enter a valid email
-address" (`errorMessages.invalid_format` replaces the message). An empty
-optional field passes; `required` decides whether it may be empty. A field's
-own `validate` or `schema` replaces the built-in check, so add `z.email()` to
-your schema to keep one, as above, or set `validate: () => true` to accept any
-text.
+address". `errorMessages.invalid_format` replaces the message; that key is the
+Zod 4 issue code (Zod 3 uses `invalid_string`). An empty optional field passes;
+`required` decides whether it may be empty. A field's own `validate` replaces
+the built-in check, as it does for the phone field, so `validate: () => true`
+accepts any text. Unlike the phone field, a field `schema` also replaces it:
+include `z.email()` in that schema to keep the format check, as above.
+
+The check doesn't run when `<Form>` has a form-level `schema` and no field
+declares `required`, `requiredWhen`, `schema`, `validate` or
+`validateWithForm`: the form then validates with that schema alone. The phone
+field's check has the same gap. In that setup, put `z.email()` in the form
+schema. A later `@nestledjs/forms-core` release will close this gap.
 
 ### Form-level schema
 
