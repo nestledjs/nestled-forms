@@ -64,6 +64,16 @@ describe('EmailField validates the address format by default', () => {
     await expectRejected(submit)
   })
 
+  it('ignores surrounding ASCII whitespace, as an email input strips it', async () => {
+    const submit = renderEmailForm({}, ' user@example.com\t')
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
+  })
+
+  it('rejects surrounding non-ASCII whitespace, which an email input keeps', async () => {
+    const submit = renderEmailForm({}, '\u00a0user@example.com\u2003')
+    await expectRejected(submit)
+  })
+
   it('passes an empty optional field', async () => {
     const submit = renderEmailForm({}, '')
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
