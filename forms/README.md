@@ -1146,6 +1146,21 @@ A field shows the first schema issue for its value, with its message replaced by
 validator: Zod and ArkType issues have one, Valibot issues don't, so with
 Valibot put the message in the schema (`v.minLength(3, 'Too short')`).
 
+An email field checks the address format by default, with the same pattern as
+Zod 4's `z.email()`, so `foo` and `a@` fail with "Please enter a valid email
+address". `errorMessages.invalid_format` replaces the message; that key is the
+Zod 4 issue code (Zod 3 uses `invalid_string`). An empty optional field passes;
+`required` decides whether it may be empty. A field's own `validate` replaces
+the built-in check, as it does for the phone field, so `validate: () => true`
+accepts any text. Unlike the phone field, a field `schema` also replaces it:
+include `z.email()` in that schema to keep the format check, as above.
+
+The check doesn't run when `<Form>` has a form-level `schema` and no field
+declares `required`, `requiredWhen`, `schema`, `validate` or
+`validateWithForm`: the form then validates with that schema alone. The phone
+field's check has the same gap. In that setup, put `z.email()` in the form
+schema. A later `@nestledjs/forms-core` release will close this gap.
+
 ### Form-level schema
 
 Pass `schema` to `<Form>` to validate the whole value object — useful for rules
@@ -1493,7 +1508,10 @@ MIT License - see LICENSE file for details.
 
 See the repository [CHANGELOG.md](../CHANGELOG.md) for the full history.
 
-### v0.10.0 (Latest)
+### v0.10.1 (Latest)
+- 🐛 **Email fields check the address format by default.** `foo` or `a@` no longer pass. A field's own `validate` or `schema` replaces the check.
+
+### v0.10.0
 - ✨ **Zod 4 support.** The `zod` peer range is `^3.0.0 || ^4.0.0`; install Zod 4.6.6 or later.
 - ✨ **`schema` accepts any Standard Schema validator** (Zod, Valibot, ArkType, …). `@hookform/resolvers` is no longer needed.
 - ⚠️ **Breaking: `FormThemeSchema` is no longer a Zod object.** Only `.parse()` and `.safeParse()` remain; use `FormTheme` and `resolveFormTheme()`.
