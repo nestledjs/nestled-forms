@@ -4,6 +4,25 @@ All notable changes to the `@nestledjs/*` form packages are documented here.
 The three packages — `@nestledjs/forms-core`, `@nestledjs/forms`, and
 `@nestledjs/forms-native` — are versioned together.
 
+## 0.10.1 — 2026-12-06
+
+`@nestledjs/forms` only. It still pins `@nestledjs/forms-core` 0.10.0, and
+`@nestledjs/forms-core` and `@nestledjs/forms-native` stay at 0.10.0. No API,
+dependency or peer range changes.
+
+### 🐛 Fixes
+
+- **Email fields check the address format by default.** An email field with
+  no rules of its own accepted any text, so `foo` or `a@` submitted with no
+  error (the form sets `noValidate`, so the browser's own check never ran). It
+  now uses the same pattern as Zod 4's `z.email()` and shows "Please enter a
+  valid email address"; set `errorMessages.invalid_format` to change the
+  message. An empty optional field still passes. A field's own `validate` or
+  `schema` replaces the built-in check, as `validate` already does for the
+  phone field: add `z.email()` to the schema to keep a format check, or set
+  `validate: () => true` to accept any text. This can reject values an app
+  accepted before, such as a username entered in a field typed as email.
+
 ## 0.10.0 — 2026-12-03
 
 Zod 4 support and Standard Schema validation across all three packages, which
