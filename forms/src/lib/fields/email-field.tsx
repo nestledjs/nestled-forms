@@ -1,9 +1,11 @@
 'use client'
 
+import { useMemo } from 'react'
 import clsx from 'clsx'
 import { FormField, FormFieldProps, FormFieldType, useFormTheme, useFieldValidation } from '@nestledjs/forms-core'
 import { fieldA11yProps } from './field-a11y'
 import { withNativeInputSync } from '../utils/native-input-sync'
+import { makeEmailValidator } from '../utils/email-validation'
 import { useWatch } from 'react-hook-form'
 
 export function EmailField({
@@ -25,11 +27,20 @@ export function EmailField({
   const readOnlyStyle = field.options.readOnlyStyle ?? formReadOnlyStyle
   const value = useWatch({ control: form.control, name: field.key }) ?? ''
 
+  // Check the address format unless the field brings its own validate or
+  // schema, which replaces the built-in check (validate: () => true opts out).
+  // errorMessages.invalid_format overrides the message, as it does for z.email().
+  const invalidFormatMessage = field.options.errorMessages?.invalid_format
+  const fieldWithEmailValidation = useMemo(() => {
+    if (field.options.validate || field.options.schema) return field
+    return {
+      ...field,
+      options: { ...field.options, validate: makeEmailValidator(invalidFormatMessage || undefined) },
+    }
+  }, [field, invalidFormatMessage])
+
   // Get validation rules including schema and cross-field validation
-  const validationRules = useFieldValidation(
-    field,
-    form
-  )
+  const validationRules = useFieldValidation(fieldWithEmailValidation, form)
 
   if (isReadOnly) {
     if (readOnlyStyle === 'disabled') {

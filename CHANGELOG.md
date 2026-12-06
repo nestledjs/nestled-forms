@@ -4,6 +4,33 @@ All notable changes to the `@nestledjs/*` form packages are documented here.
 The three packages — `@nestledjs/forms-core`, `@nestledjs/forms`, and
 `@nestledjs/forms-native` — are versioned together.
 
+## 0.10.1 — 2026-12-06
+
+`@nestledjs/forms` only. It still pins `@nestledjs/forms-core` 0.10.0, and
+`@nestledjs/forms-core` and `@nestledjs/forms-native` stay at 0.10.0. No API,
+dependency or peer range changes.
+
+### 🐛 Fixes
+
+- **Email fields check the address format by default.** An email field with
+  no rules of its own accepted any text, so `foo` or `a@` submitted with no
+  error (the form sets `noValidate`, so the browser's own check never ran). It
+  now uses the same pattern as Zod 4's `z.email()` and shows "Please enter a
+  valid email address"; set `errorMessages.invalid_format` to change the
+  message (that key is the Zod 4 issue code; Zod 3 uses `invalid_string`). An
+  empty optional field still passes. A field's own `validate` replaces the
+  built-in check, as it does for the phone field, so `validate: () => true`
+  accepts any text. Unlike the phone field, a field `schema` also replaces
+  it: include `z.email()` in that schema to keep the format check. This can
+  reject values an app accepted before, such as a username entered in a field
+  typed as email.
+
+  **Caveat:** the check doesn't run when `<Form>` has a form-level `schema`
+  and no field declares `required`, `requiredWhen`, `schema`, `validate` or
+  `validateWithForm`. The form then validates with that schema alone, and the
+  phone field's check has the same gap. In that setup, put `z.email()` in the
+  form schema. A later `@nestledjs/forms-core` release will close this gap.
+
 ## 0.10.0 — 2026-12-03
 
 Zod 4 support and Standard Schema validation across all three packages, which
