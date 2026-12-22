@@ -4,6 +4,7 @@ const baseConfig = require('../eslint.config.js')
 module.exports = [
   ...baseConfig,
   ...nx.configs['flat/react'],
+  baseConfig.reactJsxRules,
   baseConfig.reactVersionSettings,
   baseConfig.reactHooksV7Rules,
   {
