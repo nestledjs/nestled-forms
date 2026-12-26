@@ -8,6 +8,7 @@ import {
   FormConfigContext,
   createDefaultFormTheme,
   buildFieldsResolver,
+  useValidationDependencies,
   createSubmitHandler,
   resolveFormStrings,
   deepEqual,
@@ -51,6 +52,22 @@ export interface NativeFormProps<T extends FieldValues = Record<string, unknown>
   schema?: FormSchema
   validationGroup?: string
   validationGroups?: string[]
+
+  /**
+   * Opt in to skipping validation for fields hidden by `showWhen`. When true,
+   * a field whose `showWhen` currently returns false gets no required,
+   * schema, validate or validateWithForm error, errors the form-level
+   * `schema` reports at (or under) that field's key are dropped, and the
+   * field never blocks submit. It is validated again as soon as it is shown.
+   *
+   * Hidden fields' values are still included in the submitted values (as they
+   * are by default); filter them in `submit` if you don't want them. A
+   * form-level schema refinement reported at another key or at no key (for
+   * example a whole-object `refine` without `path`) is not affected.
+   *
+   * Default false: hidden fields are validated like visible ones.
+   */
+  skipHiddenFieldValidation?: boolean
 }
 
 /**
@@ -76,11 +93,19 @@ export function NativeForm<T extends FieldValues = Record<string, unknown>>({
   schema,
   validationGroup,
   validationGroups,
+  skipHiddenFieldValidation = false,
 }: Readonly<NativeFormProps<T>>) {
   const formStrings = useMemo(() => resolveFormStrings(strings), [strings])
   const resolver = useMemo(
-    () => buildFieldsResolver<T>({ schema, fields, validationGroup, defaultRequiredMessage: formStrings.requiredError }),
-    [schema, fields, validationGroup, validationGroups, formStrings.requiredError],
+    () =>
+      buildFieldsResolver<T>({
+        schema,
+        fields,
+        validationGroup,
+        defaultRequiredMessage: formStrings.requiredError,
+        skipHiddenFields: skipHiddenFieldValidation,
+      }),
+    [schema, fields, validationGroup, validationGroups, formStrings.requiredError, skipHiddenFieldValidation],
   )
 
   const form = useForm<T>({
@@ -89,6 +114,9 @@ export function NativeForm<T extends FieldValues = Record<string, unknown>>({
     mode: 'onBlur',
     reValidateMode: 'onChange'
   })
+
+  // validationDependencies: re-validate dependents when a dependency changes
+  useValidationDependencies(form, fields)
 
   const prevDefaultValuesRef = useRef(defaultValues)
   useEffect(() => {

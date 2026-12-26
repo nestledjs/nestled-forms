@@ -84,9 +84,16 @@ export function useSearchSelect<TDataItem extends RequiredItemShape>(
       if (searchFields && searchFields.length > 0) {
         input.searchFields = searchFields
       }
-      refetch({ input }).then((res) => {
-        setOptions(processData(res.data?.[dataType] ?? []))
-      })
+      refetch({ input })
+        .then((res) => {
+          setOptions(processData(res.data?.[dataType] ?? []))
+        })
+        .catch((error: unknown) => {
+          // A failed search (network or GraphQL error) keeps the current
+          // options so the field stays usable; the query hook's own loading
+          // flag settles on the error. Reported like useLoadOptions does.
+          console.warn('Search select refetch failed:', error)
+        })
     },
     [refetch, searchFields, dataType, processData],
   )

@@ -567,6 +567,9 @@ The Apollo-powered search selects now properly refresh data when cleared:
 - Clearing the search input refetches with empty search parameters
 - Shows the full unfiltered dataset instead of stale results
 - No need for page refresh to see all options
+- A failed search (network or GraphQL error) is caught: the field keeps its
+  current options and stays usable, and the error is logged with
+  `console.warn` instead of surfacing as an unhandled promise rejection
 
 #### Theme Customization
 Customize the clear button appearance with new theme properties:
@@ -1013,6 +1016,26 @@ All conditional functions:
 - Work with both declarative and imperative APIs
 - Include error handling for robust operation
 
+### Validation of hidden fields
+
+By default a field hidden by `showWhen` is still validated, so a hidden
+`required` field blocks submit. Pass `skipHiddenFieldValidation` to `<Form>`
+(or `<NativeForm>`) to skip it instead:
+
+```tsx
+<Form id="contact" fields={fields} submit={save} skipHiddenFieldValidation />
+```
+
+While a field's `showWhen` returns `false`, none of its rules run (`required`,
+`requiredWhen`, `schema`, `validate`, `validateWithForm`), errors the
+form-level `schema` reports at or under its key are dropped, and it can't block
+submit. As soon as it is shown again, it is validated as usual. Hidden fields'
+values are still submitted, exactly as without the option; drop them in
+`submit` if your API shouldn't receive them. A form-level schema error reported
+at another key or at no key (a whole-object `refine` without `path`) is not
+affected. A form-level schema's parsed output is submitted when the schema
+passes; when it fails only on hidden fields, the raw values are submitted.
+
 ## 📝 Validation
 
 Validation runs when a field loses focus and when the form is submitted, then
@@ -1106,6 +1129,7 @@ first rule that fails:
 | `schema` | always | A schema for this field's value: Zod, Valibot, ArkType or any Standard Schema validator |
 | `validate(value)` | always | A custom check, sync or async; return `true` or a message |
 | `validateWithForm(value, values)` | always | A check that needs other fields, e.g. "passwords match" |
+| `validationDependencies` | trigger | Field names whose changes also re-validate this field (see below) |
 | `validateWhen(values)` | gate | Skip all of this field's rules when it returns `false` |
 | `validationGroup` | gate | While `<Form validationGroup>` is set, fields in other groups are skipped (multi-step forms) |
 
@@ -1140,9 +1164,23 @@ const fields = [
     label: 'Confirm password',
     required: true,
     validateWithForm: (value, values) => value === values.password || 'Passwords must match',
+    // Re-check this field when the password changes, so the error clears
+    // as soon as the user fixes either field
+    validationDependencies: ['password'],
   }),
 ]
 ```
+
+`validationDependencies` lists the fields a field's validation reads. When one
+of them changes, the field is re-validated too; without it, "Passwords must
+match" stays on screen after the user corrects the password, until the confirm
+field itself changes. The extra re-validation only happens once the field has
+been touched or changed, already shows an error, or the form has been
+submitted, so an untouched confirm field doesn't show an error while the
+password is still being typed. It applies to fields in `<Form fields>`
+(`<NativeForm>` too); dotted names match in both directions, so `'address'`
+reacts to `address.city`. For fields rendered as children, call
+`useValidationDependencies(form, fields)` from `@nestledjs/forms-core`.
 
 A field shows the first schema issue for its value, with its message replaced by
 `errorMessages[issue.code]` when you've set one. Issue codes come from the
