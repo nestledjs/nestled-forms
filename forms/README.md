@@ -351,10 +351,12 @@ FormFieldClass.multiSelect('field', {
   label: 'Multi Select', 
   options: [{ value: 'a', label: 'Option A' }] 
 })
-FormFieldClass.radio('field', { 
-  label: 'Radio', 
-  radioOptions: [{ value: 'a', label: 'Option A' }] 
-})
+// Radio has no factory: use a plain FormField object
+const radioField: FormField = {
+  key: 'field',
+  type: FormFieldType.Radio,
+  options: { label: 'Radio', radioOptions: [{ key: 'a', value: 'a', label: 'Option A' }] },
+}
 
 // Checkboxes and switches
 FormFieldClass.checkbox('field', { label: 'Checkbox' })
@@ -363,7 +365,8 @@ FormFieldClass.switch('field', { label: 'Switch' })
 // Date and time
 FormFieldClass.datePicker('field', { label: 'Date' })
 FormFieldClass.dateTimePicker('field', { label: 'Date & Time' })
-FormFieldClass.timePicker('field', { label: 'Time' })
+// Time picker has no factory: use a plain FormField object
+const timeField: FormField = { key: 'field', type: FormFieldType.TimePicker, options: { label: 'Time' } }
 
 // Search and select fields (v0.4.17+ with enhanced clear functionality)
 FormFieldClass.multiSelect('field', {
