@@ -90,6 +90,42 @@ describe('useSearchSelect', () => {
     })
   })
 
+  it('catches a failed refetch: keeps the previous options and stays usable', async () => {
+    const failure = new Error('Network down')
+    const failingRefetch = vi.fn(async (variables?: Record<string, unknown>) => {
+      const search = String((variables?.input as { search?: string })?.search ?? '')
+      if (search === 'boom') throw failure
+      return { data: { users: allUsers.filter((u) => u.name.toLowerCase().includes(search)) } }
+    })
+    const failingResult = { data: { users: allUsers } as any, loading: false, refetch: failingRefetch as any }
+    const failingUseSearchQuery: UseSearchQuery = () => failingResult
+    const failingWrapper = ({ children }: Readonly<{ children: ReactNode }>) => (
+      <SearchQueryProvider useSearchQuery={failingUseSearchQuery}>{children}</SearchQueryProvider>
+    )
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    try {
+      const { result } = renderHook(() => useSearchSelect(fieldOptions), { wrapper: failingWrapper })
+      await waitFor(() => expect(result.current.options).toHaveLength(3))
+
+      result.current.handleSearchChange('boom')
+
+      await waitFor(() => expect(warn).toHaveBeenCalledWith('Search select refetch failed:', failure))
+      expect(result.current.options).toHaveLength(3)
+      expect(result.current.loading).toBe(false)
+
+      // A later search still works
+      result.current.handleSearchChange('grace')
+      await waitFor(() => expect(result.current.options).toEqual([{ value: '2', label: 'Grace Hopper' }]))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', unhandled)
+      warn.mockRestore()
+    }
+  })
+
   it('throws a setup-guide error when no adapter is provided', () => {
     // Silence React's error boundary noise for the expected throw
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)

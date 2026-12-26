@@ -4,6 +4,46 @@ All notable changes to the `@nestledjs/*` form packages are documented here.
 The three packages — `@nestledjs/forms-core`, `@nestledjs/forms`, and
 `@nestledjs/forms-native` — are versioned together.
 
+## Unreleased
+
+All three packages. No dependency or peer range changes; existing forms behave
+as before unless they set the new options.
+
+### ✨ Features
+
+- **`validationDependencies` now works.** The option was declared but nothing
+  read it. A field that lists other fields in `validationDependencies` is now
+  re-validated when any of them changes, so a "Passwords must match" error on
+  `confirmPassword` (with `validationDependencies: ['password']`) clears as
+  soon as the user fixes `password`. The extra re-validation only happens once
+  the dependent field has been touched or changed, already shows an error, or
+  the form has been submitted, so an untouched confirm field shows no error
+  while the password is typed. It applies to `<Form fields>` and
+  `<NativeForm fields>`; fields rendered as children can call the new
+  `useValidationDependencies(form, fields)` from `@nestledjs/forms-core`. The
+  option's documentation no longer claims it limits re-validation to those
+  fields: it adds re-validation, and the field still validates on its own
+  changes and on submit. Forms that already set `validationDependencies` will
+  now see dependent fields re-validate (and show or clear errors) when a
+  dependency changes.
+- **Opt-in: skip validation for hidden fields.** New
+  `skipHiddenFieldValidation` prop on `<Form>` and `<NativeForm>` (default
+  `false`). When set, a field whose `showWhen` returns `false` gets no
+  `required`, `schema`, `validate` or `validateWithForm` error, errors the
+  form-level `schema` reports at or under its key are dropped, and it never
+  blocks submit; it is validated again once shown. Hidden values are still
+  submitted. `buildFieldsResolver` takes `skipHiddenFields`,
+  `createFormResolver` takes `{ skipHiddenFields }` as a new optional last
+  argument, and `shouldValidateField` takes it as an optional fourth argument.
+
+### 🐛 Fixes
+
+- **A failed Apollo search no longer becomes an unhandled promise rejection.**
+  `SearchSelectApollo` and `SearchSelectMultiApollo` (web and native) called
+  `refetch` without handling its rejection. A network or GraphQL error is now
+  caught: the field keeps its current options and stays usable, and the error
+  is logged with `console.warn`, as `loadOptions` failures already are.
+
 ## 0.10.1 — 2026-12-06
 
 `@nestledjs/forms` only. It still pins `@nestledjs/forms-core` 0.10.0, and

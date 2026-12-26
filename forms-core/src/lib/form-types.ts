@@ -221,16 +221,24 @@ export interface BaseFieldOptions {
   validateWithForm?: (value: any, formValues: any) => string | boolean | Promise<string | boolean>
 
   /**
-   * Array of field names this validation depends on.
-   * When specified, this field will only re-validate when these specific fields change,
-   * improving performance for complex forms.
+   * Field names this field's validation depends on: when any of them changes,
+   * this field is also re-validated. Without it, a cross-field error such as
+   * "Passwords must match" stays stale after the user fixes the other field.
+   *
+   * The field is only re-validated once the user has touched or changed it, it
+   * already shows an error, or the form has been submitted, so an untouched
+   * field doesn't show an error while the user fills in the field it depends on.
+   * It is still validated on its own changes and on submit as usual.
+   *
+   * Applies to fields passed in the Form's `fields` prop. Dotted names work in
+   * both directions (`'address'` reacts to `address.city` and vice versa).
    *
    * @example
    * ```tsx
    * FormFieldClass.text('confirmPassword', {
    *   label: 'Confirm Password',
    *   validateWithForm: (value, formValues) => value === formValues.password || 'Passwords must match',
-   *   validationDependencies: ['password'] // Only re-validate when password changes
+   *   validationDependencies: ['password'] // Also re-validate when password changes
    * })
    * ```
    */

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import type { FieldValues, Resolver } from 'react-hook-form'
-import { createFieldValidation, createFormResolver } from './validation'
+import { createFieldValidation, createFormResolver, shouldValidateField } from './validation'
+import { buildValidationDependencyMap, dependentsOf } from '../hooks/use-validation-dependencies'
 import { validateSchema } from './standard-schema'
 import type { AnyZodSchema, InputFieldOptions } from '../form-types'
 
@@ -248,5 +249,64 @@ describe('async refinements run once per validation', () => {
     expect(errors.phone?.message).toBe('Bad phone')
     // Once in the field pass, once inside the combined registered rule
     expect(counter.calls).toBe(2)
+  })
+})
+
+describe('skipHiddenFields', () => {
+  const hiddenUnless = (values: FieldValues) => values.more === true
+  const fields = [
+    { key: 'details', options: { label: 'Details', required: true, showWhen: hiddenUnless } as InputFieldOptions },
+    { key: 'address.city', options: { label: 'City', required: true, showWhen: hiddenUnless } as InputFieldOptions },
+  ]
+
+  it('is off by default: hidden fields are validated', async () => {
+    const errors = await resolve(createFormResolver(undefined, fields), { more: false })
+    expect(errors.details?.type).toBe('required')
+  })
+
+  it('skips field-level rules for a field whose showWhen is false, and runs them once shown', async () => {
+    const resolver = createFormResolver(undefined, fields, undefined, undefined, { skipHiddenFields: true })
+    expect(await resolve(resolver, { more: false })).toEqual({})
+    const shown = await resolve(resolver, { more: true })
+    expect(shown.details?.type).toBe('required')
+  })
+
+  it('drops form-level schema errors at or under a hidden field key, schema-only and mixed', async () => {
+    const schema = z.object({
+      details: z.string().min(1),
+      address: z.object({ city: z.string().min(1) }),
+      always: z.string().min(1),
+    })
+    const values = { more: false, details: '', address: { city: '' }, always: '' }
+    const hideable = fields.map((f) => ({ ...f, options: { ...f.options, required: false } }))
+
+    const schemaOnly = await resolve(createFormResolver(schema, hideable, undefined, undefined, { skipHiddenFields: true }), values)
+    expect(Object.keys(schemaOnly)).toEqual(['always'])
+
+    const mixed = await resolve(createFormResolver(schema, fields, undefined, undefined, { skipHiddenFields: true }), values)
+    expect(Object.keys(mixed)).toEqual(['always'])
+  })
+
+  it('treats a throwing showWhen as visible', () => {
+    const field = { options: { label: 'X', showWhen: () => { throw new Error('bad') } } }
+    expect(shouldValidateField(field, {}, undefined, true)).toBe(true)
+  })
+})
+
+describe('validationDependencies map', () => {
+  const map = buildValidationDependencyMap([
+    { key: 'confirmPassword', options: { label: 'Confirm', validationDependencies: ['password'] } },
+    { key: 'shipping', options: { label: 'Shipping', validationDependencies: ['address', 'shipping'] } },
+    null,
+  ])
+
+  it('maps a dependency to its dependents and ignores self-references', () => {
+    expect(dependentsOf(map, 'password')).toEqual(['confirmPassword'])
+    expect(dependentsOf(map, 'shipping')).toEqual([])
+    expect(dependentsOf(map, 'other')).toEqual([])
+  })
+
+  it('matches dotted paths in both directions', () => {
+    expect(dependentsOf(map, 'address.city')).toEqual(['shipping'])
   })
 })

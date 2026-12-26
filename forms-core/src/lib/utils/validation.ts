@@ -1,4 +1,4 @@
-import { FieldValues, RegisterOptions, Resolver, get, set } from 'react-hook-form'
+import { FieldValues, RegisterOptions, Resolver, ResolverResult, get, set } from 'react-hook-form'
 import { BaseFieldOptions, FormFieldType, InputFieldOptions } from '../form-types'
 import { DEFAULT_FORM_STRINGS } from '../form-config-context'
 import { FormSchema, StandardSchemaV1, standardSchemaResolver, validateSchema } from './standard-schema'
@@ -246,6 +246,65 @@ export function createFieldValidation(
   return rules
 }
 
+/** Options for createFormResolver beyond its positional arguments. */
+export interface FormResolverOptions {
+  /**
+   * Don't validate a field whose `showWhen` currently returns false: no
+   * required, schema, validate or validateWithForm error, and errors the
+   * form-level schema reports at (or under) that field's key are dropped, so
+   * a hidden field never blocks submit. It is validated again as soon as
+   * `showWhen` returns true. Hidden values are still submitted. Default false.
+   */
+  skipHiddenFields?: boolean
+}
+
+/**
+ * True when the field has a `showWhen` that returns false for these values.
+ * A throwing `showWhen` counts as visible, matching how the renderers treat it.
+ */
+function isFieldHidden(field: { key?: string; options: BaseFieldOptions }, formValues: any): boolean {
+  const showWhen = field.options.showWhen
+  if (!showWhen) return false
+  try {
+    return !showWhen(formValues)
+  } catch {
+    return false
+  }
+}
+
+// Remove the error at a dotted path, then any containers it leaves empty
+function unsetError(errors: Record<string, any>, path: string): void {
+  const parts = path.split('.')
+  const parents: Array<[Record<string, any>, string]> = []
+  let node: any = errors
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (typeof node !== 'object' || node === null || !(parts[i] in node)) return
+    parents.push([node, parts[i]])
+    node = node[parts[i]]
+  }
+  if (typeof node !== 'object' || node === null) return
+  delete node[parts[parts.length - 1]]
+  for (let i = parents.length - 1; i >= 0; i--) {
+    const [parent, key] = parents[i]
+    const child = parent[key]
+    if (typeof child === 'object' && child !== null && Object.keys(child).length === 0) {
+      delete parent[key]
+    } else {
+      break
+    }
+  }
+}
+
+function dropHiddenFieldErrors(
+  errors: Record<string, any>,
+  hideableFields: Array<{ key: string; options: InputFieldOptions }>,
+  values: any
+): void {
+  for (const field of hideableFields) {
+    if (isFieldHidden(field, values)) unsetError(errors, field.key)
+  }
+}
+
 /**
  * Creates a form-level resolver that can handle both a form-level schema and field-level validation.
  * This allows for mixed validation strategies within the same form.
@@ -258,8 +317,13 @@ export function createFormResolver<TFieldValues extends FieldValues = FieldValue
   schema?: FormSchema,
   fields?: Array<{ key: string; options: InputFieldOptions }>,
   currentValidationGroup?: string,
-  defaultRequiredMessage?: string
+  defaultRequiredMessage?: string,
+  resolverOptions: FormResolverOptions = {}
 ): Resolver<TFieldValues> | undefined {
+  const skipHidden = !!resolverOptions.skipHiddenFields
+  // Only fields with a showWhen can be hidden; without one there is nothing to skip
+  const hideableFields = skipHidden ? (fields ?? []).filter((f) => f.options.showWhen) : []
+
   // Every field with any validation-relevant option must go through the
   // resolver: react-hook-form ignores register/Controller rules entirely once
   // a resolver is set, so leaving e.g. required-only fields out silently
@@ -281,7 +345,21 @@ export function createFormResolver<TFieldValues extends FieldValues = FieldValue
 
   // Form-level schema with no field-level validation: the schema resolver alone
   if (schema && !fieldsNeedingValidation.length) {
-    return standardSchemaResolver<TFieldValues>(schema)
+    const schemaOnly = standardSchemaResolver<TFieldValues>(schema)
+    if (!hideableFields.length) return schemaOnly
+    // skipHiddenFields: drop the schema's errors for fields hidden right now.
+    // When the schema passed, its parsed output stays the submitted values;
+    // when it failed only on hidden fields there is no parsed output, so the
+    // raw values are submitted.
+    return async (values, context, options) => {
+      const result = await schemaOnly(values, context, options)
+      const errors = { ...(result.errors as Record<string, any>) }
+      if (!Object.keys(errors).length) return result
+      dropHiddenFieldErrors(errors, hideableFields, values)
+      return (
+        Object.keys(errors).length ? { values: {}, errors } : { values, errors: {} }
+      ) as ResolverResult<TFieldValues>
+    }
   }
 
   const schemaResolver = schema ? standardSchemaResolver<TFieldValues>(schema) : undefined
@@ -294,16 +372,18 @@ export function createFormResolver<TFieldValues extends FieldValues = FieldValue
     if (schemaResolver) {
       const schemaResult = await schemaResolver(values, context, options)
       Object.assign(errors, schemaResult.errors)
+      if (hideableFields.length) dropHiddenFieldErrors(errors, hideableFields, values)
     }
 
-    await collectFieldErrors(fieldsNeedingValidation, values, currentValidationGroup, errors, defaultRequiredMessage)
+    await collectFieldErrors(fieldsNeedingValidation, values, currentValidationGroup, errors, defaultRequiredMessage, skipHidden)
     await collectRegisteredRuleErrors(
       options.fields ?? {},
       values,
       errors,
       fields ?? [],
       currentValidationGroup,
-      schemasRunThisPass(fieldsNeedingValidation, values, currentValidationGroup)
+      schemasRunThisPass(fieldsNeedingValidation, values, currentValidationGroup, skipHidden),
+      skipHidden
     )
 
     return {
@@ -318,11 +398,13 @@ async function collectFieldErrors(
   values: any,
   currentValidationGroup: string | undefined,
   errors: Record<string, any>,
-  defaultRequiredMessage?: string
+  defaultRequiredMessage?: string,
+  skipHidden = false
 ): Promise<void> {
   for (const field of fields) {
-    // Respect validateWhen and the active validation group (multi-step forms)
-    if (!shouldValidateField(field, values, currentValidationGroup)) {
+    // Respect validateWhen, the active validation group (multi-step forms)
+    // and, when opted in, the field's showWhen
+    if (!shouldValidateField(field, values, currentValidationGroup, skipHidden)) {
       continue
     }
 
@@ -343,11 +425,12 @@ async function collectFieldErrors(
 function schemasRunThisPass(
   fields: Array<{ key: string; options: InputFieldOptions }>,
   values: any,
-  currentValidationGroup: string | undefined
+  currentValidationGroup: string | undefined,
+  skipHidden = false
 ): Map<string, FormSchema> {
   const run = new Map<string, FormSchema>()
   for (const field of fields) {
-    if (field.options.schema && shouldValidateField(field, values, currentValidationGroup)) {
+    if (field.options.schema && shouldValidateField(field, values, currentValidationGroup, skipHidden)) {
       run.set(field.key, field.options.schema)
     }
   }
@@ -360,14 +443,15 @@ async function collectRegisteredRuleErrors(
   errors: Record<string, any>,
   configuredFields: Array<{ key: string; options: InputFieldOptions }> = [],
   currentValidationGroup?: string,
-  schemasAlreadyRun: Map<string, FormSchema> = new Map()
+  schemasAlreadyRun: Map<string, FormSchema> = new Map(),
+  skipHidden = false
 ): Promise<void> {
   // A registered rule doesn't know the form's active validation group, so a
   // configured field that validateWhen or the group excludes is skipped here
   // exactly as collectFieldErrors skips it.
   const skipped = new Set(
     configuredFields
-      .filter((field) => !shouldValidateField(field, values, currentValidationGroup))
+      .filter((field) => !shouldValidateField(field, values, currentValidationGroup, skipHidden))
       .map((field) => field.key)
   )
 
@@ -443,8 +527,13 @@ export function buildFieldsResolver<TFieldValues extends FieldValues = FieldValu
   validationGroup?: string
   /** Localized fallback for required errors (per-field errorMessages.required wins) */
   defaultRequiredMessage?: string
+  /**
+   * Don't validate fields whose `showWhen` currently returns false (see
+   * FormResolverOptions.skipHiddenFields). Default false.
+   */
+  skipHiddenFields?: boolean
 }): Resolver<TFieldValues> | undefined {
-  const { schema, fields, validationGroup, defaultRequiredMessage } = options
+  const { schema, fields, validationGroup, defaultRequiredMessage, skipHiddenFields } = options
 
   const needsResolver = schema || fields?.some(f => {
     if (f?.type === FormFieldType.Button) return false // Never validate buttons
@@ -465,7 +554,8 @@ export function buildFieldsResolver<TFieldValues extends FieldValues = FieldValu
         options: f.options
       })),
     validationGroup,
-    defaultRequiredMessage
+    defaultRequiredMessage,
+    { skipHiddenFields }
   )
 }
 
@@ -534,16 +624,22 @@ export function getFieldsInGroup(
  * @param field - The field to check
  * @param formValues - Current form values
  * @param currentValidationGroup - Current validation group (if any)
+ * @param skipHiddenFields - Also skip a field whose `showWhen` currently returns false
  * @returns true if field should be validated, false otherwise
  */
 export function shouldValidateField(
-  field: { options: BaseFieldOptions & {
+  field: { key?: string; options: BaseFieldOptions & {
     validateWhen?: (formValues: any) => boolean
     validationGroup?: string
   }},
   formValues: any,
-  currentValidationGroup?: string
+  currentValidationGroup?: string,
+  skipHiddenFields = false
 ): boolean {
+  if (skipHiddenFields && isFieldHidden(field, formValues)) {
+    return false
+  }
+
   // Check conditional validation
   if (field.options.validateWhen && !field.options.validateWhen(formValues)) {
     return false
