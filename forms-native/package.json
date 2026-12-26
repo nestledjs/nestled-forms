@@ -1,6 +1,6 @@
 {
   "name": "@nestledjs/forms-native",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "exports": {
     ".": {
       "import": "./index.js",
@@ -72,6 +72,6 @@
     }
   },
   "dependencies": {
-    "@nestledjs/forms-core": "0.10.0"
+    "@nestledjs/forms-core": "0.11.0"
   }
 }

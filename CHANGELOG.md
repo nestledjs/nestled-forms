@@ -4,7 +4,7 @@ All notable changes to the `@nestledjs/*` form packages are documented here.
 The three packages — `@nestledjs/forms-core`, `@nestledjs/forms`, and
 `@nestledjs/forms-native` — are versioned together.
 
-## Unreleased
+## 0.11.0 — 2026-12-26
 
 All three packages. No dependency or peer range changes; existing forms behave
 as before unless they set the new options.
